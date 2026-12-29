@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, badge, countdown, food_image, map_block with context %}
+{% block title %}{{ item.food }}{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="detail">
+    <div class="card detail-photo">{{ food_image(item) }}</div>
+    <div class="card pad">
+      <div class="section-head"><h1>{{ item.food }}</h1>{{ badge(item.status) }}</div>
+      <p class="hint">{{ item.ref_id }} · {{ CATEGORIES.get(item.category, 'Other') }} · {{ FOOD_TYPES.get(item.food_type, 'Other') }}</p>
+      {% if item.status in ['available', 'accepted', 'picked_up'] %}
+      {% set step = {'available': 1, 'accepted': 2, 'picked_up': 3}[item.status] %}
+      <ol class="tracker" aria-label="Donation progress">
+        {% for label in ['Posted', 'Accepted', 'Collected'] %}<li class="{{ 'done' if loop.index <= step else '' }}">{{ label }}</li>{% endfor %}
+      </ol>
+      {% endif %}
+      {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+      <dl>
+        <dt>Portions</dt><dd>{{ item.remaining }} of {{ item.quantity }} left{% if item.quantity_note %} ({{ item.quantity_note }}){% endif %}</dd>
+        <dt>Prepared</dt><dd>{{ item.prepared_at|pretty }}</dd>
+        <dt>Pickup deadline</dt><dd>{{ item.deadline|pretty }}{% if item.status == 'available' %}<br><strong class="time-left">{{ countdown(item) }}</strong>{% endif %}</dd>
+        <dt>Allergens</dt><dd>{{ item.allergens or 'Not specified' }}</dd>
+        <dt>Storage</dt><dd>{{ item.storage or 'Not specified' }}</dd>
+        <dt>Area</dt><dd>{{ item.area or 'Not specified' }}</dd>
+        {% if private %}
+          <dt>Pickup address</dt><dd>{{ item.location or 'Not specified' }}</dd>
+          <dt>Instructions</dt><dd>{{ item.instructions or 'None' }}</dd>
+          {% if donor %}<dt>Donor contact</dt><dd>{{ donor.name }}, <a href="tel:{{ donor.phone }}">{{ donor.phone }}</a></dd>{% endif %}
+        {% endif %}
+      </dl>
+      {% if not private %}<p class="notice">The exact address and contact details are shown only after an NGO accepts.</p>{% endif %}
+      {% if item.status == 'expired' %}<p class="notice notice-error">EXPIRED – This food is no longer available.</p>{% endif %}
+      <p class="notice">{{ icon('shield') }} Check smell, packaging and temperature at pickup. Do not serve food that looks unsafe.</p>
+      <div class="row">
+        {% if editable %}<a class="btn btn-ghost" href="/provide/{{ item.id }}/edit">Edit</a>{% endif %}
+        {% if user and (user.id == item.donor_id or user.role == 'admin') and item.status in ['available', 'accepted'] %}
+        <form data-api action="/api/listings/{{ item.id }}/cancel" data-confirm="Cancel this donation?"><button class="btn btn-danger">Cancel donation</button></form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {{ map_block(points, 'Show location') }}
+
+  {% if item.status == 'available' %}
+    {% if not user %}
+      <div class="card pad" id="accept"><p><a class="btn" href="/login?next=/donation/{{ item.id }}">Sign in as an NGO to accept</a></p></div>
+    {% elif user.role == 'ngo' and not user.verified %}
+      <p class="notice notice-warn" id="accept">Your NGO is waiting for admin verification. You can accept food once approved.</p>
+    {% elif user.role == 'ngo' %}
+      <div class="card pad" id="accept" data-hide-expired>
+        <button type="button" class="btn btn-large" id="accept-open">Accept Donation</button>
+        <form data-api id="accept-form" class="form" action="/api/listings/{{ item.id }}/orders" hidden>
+          <h2>Accept donation</h2>
+          <label>Portions<input type="number" name="portions" min="1" max="{{ item.remaining }}" value="{{ item.remaining }}" required></label>
+          <label>Collector's name<input name="contact_name" maxlength="80" value="{{ user.name }}" required></label>
+          <label>Contact phone<input type="tel" name="contact_phone" maxlength="20" value="{{ user.phone }}" required></label>
+          <label class="full">Notes (optional)<input name="notes" maxlength="300" placeholder="For example, arriving by 8 PM"></label>
+          <fieldset class="full captcha"><legend>Verify you are human</legend>
+            {% if turnstile_key %}<div id="turnstile-box"></div>
+            {% else %}
+              <img id="captcha-img" width="220" height="72" alt="CAPTCHA: type the characters shown">
+              <button type="button" class="btn btn-ghost" id="captcha-new">New image</button>
+              <input type="hidden" name="captcha_id">
+              <label>Characters in the image<input name="captcha_answer" maxlength="8" autocomplete="off" required></label>
+            {% endif %}
+          </fieldset>
+          <p class="notice notice-error full" data-form-error role="alert" hidden></p>
+          <button class="btn btn-large full">Confirm acceptance</button>
+        </form>
+      </div>
+    {% endif %}
+  {% endif %}
+
+  {% if orders %}
+  <h2>{{ 'Your pickup' if user.role == 'ngo' else 'Orders' }}</h2>
+  <div class="grid grid-2">
+    {% for order in orders %}
+    <div class="card pad">
+      <div class="section-head"><h3>{{ order.ref_id }}</h3>{{ badge(order.status) }}</div>
+      <p>{{ order.portions }} portions · {{ order.agency }}</p>
+      <p class="hint">Collector: {{ order.contact_name or 'Not recorded' }} {{ order.contact_phone }}{% if order.notes %} · {{ order.notes }}{% endif %}</p>
+      {% if order.pickup_ref %}<p>Pickup ID: <strong>{{ order.pickup_ref }}</strong> · {{ order.collected_at|pretty }}</p>{% endif %}
+      {% if order.status == 'placed' %}
+        {% if user.role == 'ngo' %}
+          <p>Show this code to the donor at handover:</p><p class="code">{{ order.pickup_code }}</p>
+        {% elif user.id == item.donor_id %}
+          <form data-api class="row" action="/api/orders/{{ order.id }}/pickup">
+            <label>NGO's pickup code<input name="code" inputmode="numeric" maxlength="6" required></label>
+            <button class="btn">Verify pickup</button>
+          </form>
+        {% endif %}
+        {% if user.role == 'admin' %}<form data-api action="/api/orders/{{ order.id }}/pickup" data-confirm="Mark as collected without a code?"><button class="btn">Mark collected</button></form>{% endif %}
+        {% if user.role in ['ngo', 'admin'] %}<form data-api action="/api/orders/{{ order.id }}/cancel" data-confirm="Cancel this order?"><button class="btn btn-ghost">Cancel order</button></form>{% endif %}
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/map.js') }}"></script>{% endblock %}

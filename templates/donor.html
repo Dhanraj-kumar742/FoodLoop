@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, badge, countdown with context %}
+{% block title %}My donations{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="section-head"><h1 class="page-title">Hello, {{ user.name }}</h1><a class="btn btn-large" href="/provide/new">{{ icon('plus') }} Create New Donation</a></div>
+  <div class="grid grid-4">
+    <div class="card stat">{{ icon('box') }}<b>{{ totals.total }}</b><span>Total donations</span></div>
+    <div class="card stat">{{ icon('clock') }}<b>{{ totals.active }}</b><span>Active</span></div>
+    <div class="card stat">{{ icon('check') }}<b>{{ totals.completed }}</b><span>Completed</span></div>
+    <div class="card stat">{{ icon('users') }}<b>{{ totals.portions }}</b><span>Portions collected</span></div>
+  </div>
+
+  {% if pending %}
+  <h2>Waiting for pickup</h2>
+  <div class="grid grid-2">
+    {% for order in pending %}
+    <div class="card pad">
+      <h3>{{ order.food }}</h3>
+      <p>{{ order.agency }} · {{ order.portions }} portions</p>
+      <p class="hint">{{ order.ref_id }} · Collector: {{ order.contact_name }} {{ order.contact_phone }}</p>
+      <form data-api class="row" action="/api/orders/{{ order.id }}/pickup">
+        <label>NGO's pickup code<input name="code" inputmode="numeric" maxlength="6" required></label>
+        <button class="btn">Verify pickup</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <h2>My donations</h2>
+  {% if listings %}
+  <div class="card table-wrap"><table>
+    <thead><tr><th>Food</th><th>Portions left</th><th>Deadline</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for item in listings %}
+      <tr><td><strong>{{ item.food }}</strong><br><span class="hint">{{ item.ref_id }}</span></td>
+      <td>{{ item.remaining }} / {{ item.quantity }}</td>
+      <td>{{ item.deadline|pretty }}<br>{{ countdown(item) }}</td>
+      <td>{{ badge(item.status) }}</td>
+      <td><a href="/donation/{{ item.id }}">Manage</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="card empty">You have not donated anything yet.</div>{% endif %}
+</div>
+{% endblock %}

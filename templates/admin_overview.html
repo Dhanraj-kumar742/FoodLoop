@@ -1,0 +1,33 @@
+{% extends "admin_layout.html" %}
+{% from "macros.html" import badge with context %}
+{% block title %}Admin overview{% endblock %}
+{% block admin %}
+<h1 class="page-title">Overview</h1>
+<div class="grid grid-4">{% for label, value in totals.items() %}<div class="card stat"><b>{{ value }}</b><span>{{ label }}</span></div>{% endfor %}</div>
+<div class="grid grid-2">
+  <div class="card pad">
+    <h3>Donations in the last 14 days</h3>
+    {% set top = daily.values()|max or 1 %}
+    <div class="bars" role="img" aria-label="Donations per day">
+      {% for day, count in daily.items() %}<div class="bar" title="{{ day }}: {{ count }}"><span>{{ count or '' }}</span><i style="height: {{ (100 * count / top)|round }}%"></i><small>{{ day[:2] }}</small></div>{% endfor %}
+    </div>
+  </div>
+  <div class="card pad">
+    <h3>Donations by status</h3>
+    {% set total = statuses.values()|sum or 1 %}
+    {% for status, count in statuses.items() %}
+    <div class="hbar"><span>{{ STATUS_NAMES.get(status, status) }}</span><div><i style="width: {{ (100 * count / total)|round }}%"></i></div><b>{{ count }}</b></div>
+    {% else %}<p class="hint">No donations yet.</p>{% endfor %}
+  </div>
+</div>
+<h2>NGO activity</h2>
+<div class="card table-wrap"><table>
+  <thead><tr><th>NGO</th><th>Orders</th><th>Portions collected</th></tr></thead>
+  <tbody>{% for row in ngo_activity %}<tr><td>{{ row.name }}</td><td>{{ row.orders }}</td><td>{{ row.collected }}</td></tr>{% else %}<tr><td colspan="3">No NGO activity yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+<h2>Recent donations</h2>
+<div class="card table-wrap"><table>
+  <thead><tr><th>Food</th><th>Donor</th><th>Created</th><th>Status</th></tr></thead>
+  <tbody>{% for item in recent %}<tr><td><a href="/donation/{{ item.id }}">{{ item.food }}</a></td><td>{{ item.provider }}</td><td>{{ item.created_at|pretty }}</td><td>{{ badge(item.status) }}</td></tr>{% else %}<tr><td colspan="4">No donations yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

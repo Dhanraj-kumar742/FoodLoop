@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon with context %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="wrap narrow">
+  <h1 class="page-title">Notifications</h1>
+  {% for row in rows %}
+    <a class="card pad note{% if not row.is_read %} unread{% endif %}" href="{{ row.link or '#' }}">{{ icon('bell') }}<span>{{ row.message }}<br><span class="hint">{{ row.created_at|pretty }}</span></span></a>
+  {% else %}<div class="card empty">No notifications yet.</div>{% endfor %}
+</div>
+{% endblock %}

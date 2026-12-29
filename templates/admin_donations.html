@@ -1,0 +1,22 @@
+{% extends "admin_layout.html" %}
+{% from "macros.html" import badge with context %}
+{% block title %}Manage donations{% endblock %}
+{% block admin %}
+<h1 class="page-title">Donations</h1>
+{% if pending %}
+<h2>Orders awaiting pickup</h2>
+<div class="card table-wrap"><table>
+  <thead><tr><th>Order</th><th>Food</th><th>NGO</th><th>Actions</th></tr></thead>
+  <tbody>{% for order in pending %}<tr><td>{{ order.ref_id }}</td><td><a href="/donation/{{ order.listing_id }}">{{ order.food }}</a> ({{ order.portions }})</td><td>{{ order.agency }}</td>
+    <td><div class="row"><form data-api action="/api/orders/{{ order.id }}/pickup" data-confirm="Mark as collected without a code?"><button class="btn btn-small">Mark collected</button></form>
+    <form data-api action="/api/orders/{{ order.id }}/cancel" data-confirm="Cancel this order?"><button class="btn btn-ghost btn-small">Cancel</button></form></div></td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+<h2>All donations</h2>
+<div class="card table-wrap"><table>
+  <thead><tr><th>Food</th><th>Donor</th><th>Left</th><th>Deadline</th><th>Status</th><th>Actions</th></tr></thead>
+  <tbody>{% for item in listings %}<tr><td><a href="/donation/{{ item.id }}">{{ item.food }}</a><br><span class="hint">{{ item.ref_id }}</span></td><td>{{ item.provider }}</td><td>{{ item.remaining }}/{{ item.quantity }}</td><td>{{ item.deadline|pretty }}</td><td>{{ badge(item.status) }}</td>
+    <td>{% if item.status in ['available', 'accepted'] %}<form data-api action="/api/listings/{{ item.id }}/cancel" data-confirm="Cancel this donation?"><button class="btn btn-ghost btn-small">Cancel</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6">No donations yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% macro icon(name) -%}
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+{%- if name == 'leaf' %}<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 14Z"/><path d="M5 19 13 11"/>
+{%- elif name == 'bell' %}<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z"/><path d="M10 21h4"/>
+{%- elif name == 'pin' %}<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/>
+{%- elif name == 'clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{%- elif name == 'box' %}<path d="m4 8 8-4 8 4v8l-8 4-8-4Z"/><path d="m4 8 8 4 8-4M12 12v8"/>
+{%- elif name == 'check' %}<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>
+{%- elif name == 'users' %}<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 7M17 14a6 6 0 0 1 4 6"/>
+{%- elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+{%- elif name == 'menu' %}<path d="M4 7h16M4 12h16M4 17h16"/>
+{%- elif name == 'sun' %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M19 5l-1.500 1.500M6.500 17.500 5 19"/>
+{%- elif name == 'moon' %}<path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/>
+{%- elif name == 'chart' %}<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>
+{%- elif name == 'shield' %}<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z"/><path d="m9 12 2 2 4-4"/>
+{%- endif %}</svg>
+{%- endmacro %}
+
+{% macro badge(status) -%}
+<span class="badge badge-{{ status }}">{{ STATUS_NAMES.get(status, status) }}</span>
+{%- endmacro %}
+
+{% macro countdown(item) -%}
+{% if item.status == 'available' %}<span class="countdown" data-deadline="{{ item.deadline }}">{{ item.deadline|pretty }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro food_image(item) -%}
+<img src="{{ url_for('static', filename=item.image or ('images/cat-' ~ item.category ~ '.svg' if item.category in ['cooked','bakery','produce','packaged','dairy','beverages'] else 'images/placeholder.svg')) }}" alt="{{ item.food }}" loading="lazy" data-fallback="{{ url_for('static', filename='images/placeholder.svg') }}">
+{%- endmacro %}
+
+{% macro card(item) -%}
+<article class="card food-card">
+  <div class="food-photo">{{ food_image(item) }}{{ badge(item.status) }}</div>
+  <div class="food-body">
+    <p class="eyebrow">{{ CATEGORIES.get(item.category, 'Other') }} · {{ FOOD_TYPES.get(item.food_type, 'Other') }}</p>
+    <h3>{{ item.food }}</h3>
+    <p class="meta">{{ icon('box') }} {{ item.remaining }} of {{ item.quantity }} portions{% if item.quantity_note %} · {{ item.quantity_note }}{% endif %}</p>
+    <p class="meta">{{ icon('pin') }} {{ item.area or 'Area shared after acceptance' }}{% if item.distance is defined and item.distance is not none %} · {{ '%.1f'|format(item.distance) }} km{% endif %}</p>
+    <p class="meta">{{ icon('clock') }} Pick up by {{ item.deadline|pretty }}</p>
+    {% if item.status == 'available' %}
+    <div class="timer{% if item.urgent %} urgent{% endif %}">
+      <p class="time-left{% if item.urgent %} urgent{% endif %}">{% if item.urgent %}Closing soon: {% endif %}{{ countdown(item) }}</p>
+      {% if item.created_at %}<span class="meter" data-from="{{ item.created_at }}" data-to="{{ item.deadline }}" title="Time left in the pickup window"><i></i></span>{% endif %}
+    </div>
+    {% endif %}
+    <div class="row">
+      <a class="btn btn-ghost" href="{{ url_for('pages.donation', listing_id=item.id) }}">View details</a>
+      {% if item.status == 'available' and user and user.role == 'ngo' and user.verified %}<a class="btn" data-hide-expired href="{{ url_for('pages.donation', listing_id=item.id) }}#accept">Accept Donation</a>{% endif %}
+    </div>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro map_block(points, label='Show map') -%}
+<div class="map-block" data-map data-points='{{ points|tojson }}'>
+  <button type="button" class="btn btn-ghost" data-map-open aria-expanded="false">{{ icon('pin') }} {{ label }}</button>
+  <div data-map-section hidden>
+    <div class="map-shell">
+      <div class="map-canvas" role="region" aria-label="Map"></div>
+      <button type="button" class="map-overlay" data-map-activate hidden><span>Click to interact with map</span></button>
+      <button type="button" class="btn btn-ghost map-done" data-map-done hidden>Done with map</button>
+    </div>
+    <p class="hint" data-map-status role="status">Loading map…</p>
+    <button type="button" class="btn btn-ghost" data-map-retry hidden>Retry</button>
+  </div>
+</div>
+{%- endmacro %}

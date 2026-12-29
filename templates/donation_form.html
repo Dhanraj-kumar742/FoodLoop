@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "macros.html" import map_block with context %}
+{% block title %}{{ 'Edit donation' if item else 'New donation' }}{% endblock %}
+{% block content %}
+{% set v = item or {} %}
+<div class="wrap narrow">
+  <h1 class="page-title">{{ 'Edit donation' if item else 'New donation' }}</h1>
+  <p class="notice">Donate only food that is fresh, covered and safe. Cooked food should be kept hot or chilled until pickup.</p>
+  <form data-api class="card pad form" enctype="multipart/form-data" action="{{ '/api/listings/%d/edit'|format(item.id) if item else '/api/listings' }}">
+    <input type="hidden" name="submit_key" value="{{ submit_key }}">
+    <label class="full">Food name<input name="food" maxlength="100" required value="{{ v.food or '' }}" placeholder="Veg biryani"></label>
+    <label>Food category<select name="category" required>{% for key, name in CATEGORIES.items() %}<option value="{{ key }}" {% if v.category == key %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    <label>Diet<select name="food_type" required>{% for key, name in FOOD_TYPES.items() %}<option value="{{ key }}" {% if v.food_type == key %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    <label class="full">Description<textarea name="description" maxlength="500" rows="2">{{ v.description or '' }}</textarea></label>
+    <label>Quantity<input name="quantity_note" maxlength="60" value="{{ v.quantity_note or '' }}" placeholder="For example, 8 kg or 2 trays"></label>
+    <label>Number of portions<input type="number" name="quantity" min="1" max="100000" required value="{{ v.quantity or '' }}"></label>
+    <label>Prepared at ({{ tz_label }})<input type="datetime-local" name="prepared_at" value="{{ v.prepared_at|for_input if v.prepared_at else '' }}"></label>
+    <label>Safe pickup deadline ({{ tz_label }})<input type="datetime-local" name="deadline" required value="{{ v.deadline|for_input if v.deadline else '' }}"></label>
+    <label>Area / locality (public)<input name="area" maxlength="80" required value="{{ v.area or '' }}" placeholder="MG Road, Bengaluru"></label>
+    <label>Full pickup address (private)<input name="location" maxlength="200" required value="{{ v.location or (user.address if not item else '') }}"></label>
+    <label>Known allergens<input name="allergens" maxlength="300" value="{{ v.allergens or '' }}" placeholder="Milk, nuts, gluten or None known"></label>
+    <label>Storage instructions<input name="storage" maxlength="300" value="{{ v.storage or '' }}"></label>
+    <label class="full">Additional pickup instructions<input name="instructions" maxlength="300" value="{{ v.instructions or '' }}" placeholder="Use the back gate and bring containers"></label>
+    <label class="full">Food photo (JPG, PNG or WebP, up to 5 MB)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" id="photo"></label>
+    <img id="photo-preview" class="full preview" alt="Selected food" hidden>
+    <div class="full">
+      <p><strong>Pickup point</strong> <span class="hint">Open the map and click your location, or use your current position.</span></p>
+      <input type="hidden" name="lat" value="{{ v.lat if v.lat is not none else (user.lat if user.lat is not none else '') }}">
+      <input type="hidden" name="lng" value="{{ v.lng if v.lng is not none else (user.lng if user.lng is not none else '') }}">
+      <div class="row"><button type="button" class="btn btn-ghost" data-geo>Use my location</button><span class="hint" data-geo-status></span></div>
+      {{ map_block([], 'Choose on map') }}
+    </div>
+    <label class="check full"><input type="checkbox" name="condition_confirmed" value="1" required> I confirm this food is safe, fresh and handled hygienically.</label>
+    <p class="notice notice-error full" data-form-error role="alert" hidden></p>
+    <button class="btn btn-large full">{{ 'Save changes' if item else 'Post donation' }}</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/map.js') }}"></script>{% endblock %}

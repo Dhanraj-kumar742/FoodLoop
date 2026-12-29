@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "macros.html" import map_block with context %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="wrap auth wide">
+  <aside class="auth-side"><img src="{{ url_for('static', filename='images/hero.svg') }}" alt=""><h2>Good food deserves a second chance.</h2><p>Donors post surplus food. NGOs are approved by an admin before accepting it.</p></aside>
+  <div>
+  <h1 class="page-title">Create your account</h1>
+  <form method="post" class="card pad form">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label>I am a<select name="role" id="role"><option value="donor">Food donor</option><option value="ngo" {% if form.role == 'ngo' %}selected{% endif %}>NGO / rescue agency</option></select></label>
+    <label>Name or organisation<input name="name" maxlength="100" required value="{{ form.name or '' }}"></label>
+    <label>Email<input type="email" name="email" autocomplete="email" required value="{{ form.email or '' }}"></label>
+    <label>Phone<input type="tel" name="phone" maxlength="20" required value="{{ form.phone or '' }}"></label>
+    <label>Password (8+ characters)<input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+    <label>Confirm password<input type="password" name="confirm" minlength="8" autocomplete="new-password" required></label>
+    <label class="full">Address<input name="address" maxlength="200" value="{{ form.address or '' }}"></label>
+    <label class="full" data-ngo-only>Food you can accept<select name="food_pref"><option value="any">Any food</option><option value="vegetarian">Vegetarian and vegan only</option><option value="vegan">Vegan only</option></select></label>
+    <div class="full">
+      <p><strong>Your location</strong> <span class="hint">Optional. Used to show distance to NGOs.</span></p>
+      <input type="hidden" name="lat" value="{{ form.lat or '' }}"><input type="hidden" name="lng" value="{{ form.lng or '' }}">
+      <div class="row"><button type="button" class="btn btn-ghost" data-geo>Use my location</button><span class="hint" data-geo-status></span></div>
+      {{ map_block([], 'Choose on map') }}
+    </div>
+    <button class="btn btn-large full">Create account</button>
+    <p class="full">Already registered? <a href="/login">Sign in</a></p>
+  </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/map.js') }}"></script>{% endblock %}

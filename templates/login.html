@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="wrap auth">
+  <aside class="auth-side"><img src="{{ url_for('static', filename='images/hero.svg') }}" alt=""><h2>Good food deserves a second chance.</h2><p>Sign in to post food, accept a donation or verify a pickup.</p></aside>
+  <div>
+  <h1 class="page-title">Sign in</h1>
+  <form method="post" class="card pad form">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label class="full">Email<input type="email" name="email" autocomplete="email" required value="{{ email }}"></label>
+    <label class="full">Password<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn btn-large full">Sign in</button>
+    <p class="full">New here? <a href="/register">Create an account</a></p>
+  </form>
+  </div>
+</div>
+{% endblock %}

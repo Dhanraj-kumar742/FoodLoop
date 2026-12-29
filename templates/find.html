@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "macros.html" import card, map_block with context %}
+{% block title %}Find food{% endblock %}
+{% block content %}
+<div class="wrap">
+  <h1 class="page-title">Find food</h1>
+  <p class="lead">Surplus food that can be collected now.</p>
+  <nav class="chips" aria-label="Categories">
+    <a href="/find"{% if not filters.category %} aria-current="true"{% endif %}>Everything</a>
+    {% for key, name in CATEGORIES.items() %}<a href="/find?category={{ key }}"{% if filters.category == key %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
+  </nav>
+  <form class="card filters" method="get" action="/find">
+    <label>Search<input type="search" name="q" value="{{ filters.q or '' }}" placeholder="Food, donor or area"></label>
+    <label>Diet<select name="food_type"><option value="">All</option>{% for key, name in FOOD_TYPES.items() %}<option value="{{ key }}" {% if filters.food_type == key %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    <label>Category<select name="category"><option value="">All</option>{% for key, name in CATEGORIES.items() %}<option value="{{ key }}" {% if filters.category == key %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    <label>Urgency<select name="urgency"><option value="">Any time</option>{% for hours in ['2', '6', '24'] %}<option value="{{ hours }}" {% if filters.urgency == hours %}selected{% endif %}>Within {{ hours }} hours</option>{% endfor %}</select></label>
+    {% if user and user.role == 'ngo' and user.lat is not none %}
+    <label>Distance<select name="distance"><option value="">Any</option>{% for km in ['5', '10', '25'] %}<option value="{{ km }}" {% if filters.distance == km %}selected{% endif %}>Within {{ km }} km</option>{% endfor %}</select></label>
+    {% endif %}
+    <label>Availability<select name="availability"><option value="available">Available only</option><option value="all" {% if filters.availability == 'all' %}selected{% endif %}>All donations</option></select></label>
+    <div class="row"><button class="btn">Apply</button><a class="btn btn-ghost" href="/find">Reset</a></div>
+  </form>
+  {{ map_block(points, 'Show pickup areas on map') }}
+  <div class="grid grid-3">
+    {% for item in listings %}{{ card(item) }}{% else %}<div class="card empty">No donations match these filters.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/map.js') }}"></script>{% endblock %}

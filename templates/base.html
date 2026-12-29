@@ -1,0 +1,73 @@
+{% from "macros.html" import icon with context %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}FoodLoop{% endblock %} | FoodLoop</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/logo.svg') }}">
+  <script>try { if (localStorage.getItem('foodloop-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}</script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-now="{{ now() }}" data-role="{{ user.role if user else '' }}" data-turnstile="{{ turnstile_key }}" data-maps-key="{{ config.GOOGLE_MAPS_API_KEY }}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="logo" href="/"><img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="34" height="34">FoodLoop</a>
+    <button type="button" class="icon-btn menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false">{{ icon('menu') }}</button>
+    <nav id="nav" aria-label="Main">
+      {% set links = [('/', 'Home'), ('/find', 'Find Food')] %}
+      {% if user and user.role == 'donor' %}{% set links = links + [('/provide', 'My Donations'), ('/history', 'History')] %}{% endif %}
+      {% if user and user.role == 'ngo' %}{% set links = links + [('/agency', 'NGO Dashboard'), ('/history', 'History')] %}{% endif %}
+      {% if user and user.role == 'admin' %}{% set links = links + [('/admin', 'Admin')] %}{% endif %}
+      {% for href, label in links %}<a href="{{ href }}"{% if request.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+      <div class="nav-account">
+        {% if user %}<form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn btn-ghost">Sign out</button></form>
+        {% else %}<a class="btn btn-ghost" href="/login">Sign in</a><a class="btn" href="/register">Join</a>{% endif %}
+      </div>
+    </nav>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="theme-toggle" role="switch" aria-checked="false" aria-label="Dark mode"><span class="only-light">{{ icon('moon') }}</span><span class="only-dark">{{ icon('sun') }}</span></button>
+      {% if user %}
+        <a class="icon-btn bell" href="/notifications" aria-label="Notifications">{{ icon('bell') }}<span class="count" id="unread" {% if not unread %}hidden{% endif %}>{{ unread }}</span></a>
+        <form class="desk" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn btn-ghost">Sign out</button></form>
+      {% else %}
+        <a class="btn btn-ghost desk" href="/login">Sign in</a>
+        <a class="btn desk" href="/register">Join</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<div class="toasts" id="toasts" aria-live="polite">
+  {% for category, message in get_flashed_messages(with_categories=true) %}<div class="toast toast-{{ category }}">{{ message }}</div>{% endfor %}
+</div>
+
+<main id="main">{% block content %}{% endblock %}</main>
+
+<footer>
+  <div class="wrap footer-grid">
+    <div><p class="logo">FoodLoop</p><p>Good food deserves a second chance.</p></div>
+    <div><h4>Explore</h4><a href="/find">Find food</a><a href="/provide">Donate food</a><a href="/#how">How it works</a></div>
+    <div><h4>Food safety</h4><p>Donate only fresh, covered food. Check allergens and the pickup deadline before serving.</p></div>
+    <div><h4>Contact</h4>
+      {% if config.CONTACT_EMAIL %}<a href="mailto:{{ config.CONTACT_EMAIL }}">{{ config.CONTACT_EMAIL }}</a>{% endif %}
+      <a href="https://github.com/dhirajkumartiwary8520-coder/YOLO-">Project on GitHub</a>
+      <p>HyperLearningTech Winter Hackathon '26</p>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="btn chat-btn" id="chat-btn" aria-expanded="false" aria-label="Need help?"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4Z"/></svg><span>Need help?</span></button>
+<section class="card chat" id="chat" aria-label="FoodLoop help">
+  <div id="chat-log" aria-live="polite"></div>
+  <form id="chat-form"><input id="chat-in" placeholder="How do I donate food?" aria-label="Question"><button class="btn">Ask</button></form>
+</section>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

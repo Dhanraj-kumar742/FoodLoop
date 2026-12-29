@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, card with context %}
+{% block title %}Good food deserves a second chance{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1>Good food deserves a second chance.</h1>
+      <p class="lead">Canteens, restaurants and households post surplus food. Verified NGOs collect it before the deadline, so it reaches people instead of the bin.</p>
+      <div class="row">
+        <a class="btn btn-lime btn-large" href="{{ '/provide/new' if user and user.role == 'donor' else '/register?role=donor' if not user else '/provide' }}">Donate Surplus Food</a>
+        <a class="btn btn-outline btn-large" href="/find">Find Food</a>
+      </div>
+      <p class="quote"><span>Aaj ka FoodLoops thought</span><br><span id="foodloops-quote">Khana bachao, khushiyan baanto!</span></p>
+    </div>
+    <div class="loop">
+      <svg class="loop-ring" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="168" class="loop-track"/><g class="loop-runner"><circle cx="319" cy="81" r="9"/></g></svg>
+      <img src="{{ url_for('static', filename=hero) }}" alt="A plate of fresh food ready to be shared">
+      <ol aria-label="The FoodLoop cycle">
+        <li class="at-top">{{ icon('plus') }} Posted</li>
+        <li class="at-right">{{ icon('check') }} Accepted</li>
+        <li class="at-bottom">{{ icon('box') }} Collected</li>
+        <li class="at-left">{{ icon('users') }} Served</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="wrap impact" aria-labelledby="impact-title">
+  <div class="card impact-band">
+    <h2 id="impact-title">Our impact so far</h2>
+    <dl class="figures">
+      <div><dt>Portions rescued</dt><dd>{{ stats.rescued }}</dd></div>
+      <div><dt>Donations completed</dt><dd>{{ stats.completed }}</dd></div>
+      <div><dt>Verified NGOs</dt><dd>{{ stats.ngos }}</dd></div>
+      <div><dt>Donations open now</dt><dd>{{ stats.open }}</dd></div>
+    </dl>
+    <p class="hint">Counted from real records in this platform. {% if stats.rescue_rate is not none %}Rescue rate: {{ stats.rescue_rate }}% (portions collected ÷ portions collected plus portions that expired). {% endif %}Active donors in the last 30 days: {{ stats.donors }}.</p>
+  </div>
+</section>
+
+<section class="wrap" id="how">
+  <h2>How FoodLoop works</h2>
+  <ol class="flow">
+    <li><b>1</b><h3>Post food</h3><p>Add the food, portions, pickup location and deadline.</p></li>
+    <li><b>2</b><h3>NGO accepts</h3><p>A verified NGO accepts the portions it needs.</p></li>
+    <li><b>3</b><h3>Verify pickup</h3><p>The donor enters the NGO's pickup code at handover.</p></li>
+    <li><b>4</b><h3>Less waste</h3><p>The food is counted as rescued and reaches people.</p></li>
+  </ol>
+</section>
+
+<section class="wrap">
+  <div class="section-head"><h2>Recent donations</h2><a href="/find">See all</a></div>
+  <div class="grid grid-3">
+    {% for item in featured %}{{ card(item) }}{% else %}<div class="card empty">No donations yet. Be the first to share food.</div>{% endfor %}
+  </div>
+</section>
+
+<section class="wrap grid grid-2 join">
+  <div class="card pad join-donor"><h3>For donors</h3><ul class="ticks"><li>Post food in about a minute</li><li>Know who accepted it</li><li>Keep a history you can export</li></ul><a class="btn" href="/register?role=donor">Register as donor</a></div>
+  <div class="card pad join-ngo"><h3>For NGOs</h3><ul class="ticks"><li>See nearby food first</li><li>Get notified of new donations</li><li>Check allergens and deadlines before accepting</li></ul><a class="btn" href="/register?role=ngo">Register as NGO</a></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/foodloops-content.js') }}"></script>{% endblock %}

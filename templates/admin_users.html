@@ -1,0 +1,18 @@
+{% extends "admin_layout.html" %}
+{% block title %}Users{% endblock %}
+{% block admin %}
+<h1 class="page-title">Users</h1>
+<div class="card table-wrap"><table>
+  <thead><tr><th>Name</th><th>Role</th><th>Contact</th><th>State</th><th>Actions</th></tr></thead>
+  <tbody>{% for row in users %}
+  <tr><td>{{ row.name }}<br><span class="hint">{{ row.ref_id }}</span></td>
+    <td>{{ row.role|upper if row.role == 'ngo' else row.role|title }}</td>
+    <td>{{ row.email }}<br><span class="hint">{{ row.phone }}</span></td>
+    <td>{% if row.blocked %}<span class="badge badge-cancelled">Blocked</span>{% elif row.role == 'ngo' and not row.verified %}<span class="badge badge-accepted">Pending approval</span>{% else %}<span class="badge badge-available">Active</span>{% endif %}</td>
+    <td><div class="row">
+      {% if row.role == 'ngo' %}<form data-api action="/api/agencies/{{ row.agency_id }}/verify"><input type="hidden" name="verified" value="{{ 0 if row.verified else 1 }}"><button class="btn btn-small">{{ 'Remove verification' if row.verified else 'Approve NGO' }}</button></form>{% endif %}
+      {% if row.role != 'admin' %}<form data-api action="/api/users/{{ row.id }}/block" data-confirm="Are you sure?"><input type="hidden" name="blocked" value="{{ 0 if row.blocked else 1 }}"><button class="btn btn-ghost btn-small">{{ 'Unblock' if row.blocked else 'Block' }}</button></form>{% endif %}
+    </div></td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endblock %}

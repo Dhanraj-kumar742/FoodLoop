@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge with context %}
+{% block title %}History and reports{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="section-head"><h1 class="page-title">History</h1><a class="btn btn-ghost" href="{{ url_for('pages.export', **filters.to_dict()) }}">Export CSV</a></div>
+  <form class="card filters" method="get">
+    <label>Status<select name="status"><option value="">All</option>
+      {% for key in (['placed', 'collected', 'cancelled'] if user.role == 'ngo' else ['available', 'accepted', 'picked_up', 'expired', 'cancelled']) %}<option value="{{ key }}" {% if filters.status == key %}selected{% endif %}>{{ STATUS_NAMES[key] }}</option>{% endfor %}</select></label>
+    <label>From<input type="date" name="start" value="{{ filters.start or '' }}"></label>
+    <label>To<input type="date" name="end" value="{{ filters.end or '' }}"></label>
+    <div class="row"><button class="btn">Apply</button><a class="btn btn-ghost" href="/history">Reset</a></div>
+  </form>
+  <div class="card table-wrap"><table>
+    <thead><tr><th>Reference</th><th>Food</th><th>Donor</th><th>Portions</th><th>Status</th><th>Created</th></tr></thead>
+    <tbody>{% for row in rows %}<tr><td><a href="/donation/{{ row.listing_id }}">{{ row.ref_id }}</a>{% if row.pickup_ref %}<br><span class="hint">{{ row.pickup_ref }}</span>{% endif %}</td><td>{{ row.food }}</td><td>{{ row.party }}</td><td>{{ row.portions }}</td><td>{{ badge(row.status) }}</td><td>{{ row.created_at|pretty }}</td></tr>
+    {% else %}<tr><td colspan="6">Nothing to show for these filters.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, badge, card, map_block with context %}
+{% block title %}NGO dashboard{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="section-head"><h1 class="page-title">{{ user.name }}</h1><a class="btn btn-large" href="/find">Browse donations</a></div>
+  {% if not user.verified %}<p class="notice notice-warn">Your NGO ({{ user.agency_ref }}) is waiting for admin verification. You can browse, but not accept food yet.</p>{% endif %}
+  <button type="button" class="btn btn-ghost" id="enable-alerts" hidden>Enable browser alerts</button>
+
+  {% if user.verified %}
+  <h2>Recommended for you</h2>
+  <p class="hint">Matched by your diet preference, then distance, then deadline.</p>
+  <div class="grid grid-3">{% for item in recommended %}{{ card(item) }}{% else %}<div class="card empty">No matching donations right now.</div>{% endfor %}</div>
+  {% endif %}
+
+  <h2>Accepted donations</h2>
+  <div class="grid grid-2">
+    {% for order in orders %}
+    <div class="card pad">
+      <div class="section-head"><h3>{{ order.food }}</h3>{{ badge(order.status) }}</div>
+      <p>{{ order.portions }} portions · {{ order.ref_id }}</p>
+      <p class="meta">{{ icon('pin') }} {{ order.location }}</p>
+      <p class="meta">{{ icon('clock') }} {{ order.deadline|pretty }}</p>
+      {% if order.status == 'placed' %}<p>Pickup code: <span class="code">{{ order.pickup_code }}</span></p>{% endif %}
+      {% if order.pickup_ref %}<p>Pickup ID: <strong>{{ order.pickup_ref }}</strong></p>{% endif %}
+      <a class="btn btn-ghost" href="/donation/{{ order.listing_id }}">View details</a>
+    </div>
+    {% else %}<div class="card empty">You have not accepted any donation yet.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}
